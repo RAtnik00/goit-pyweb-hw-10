@@ -1,21 +1,28 @@
 from django.shortcuts import render, get_object_or_404
 from django.http import HttpResponse
 from django.db.models import Count
+from django.core.paginator import Paginator
 from .models import Author, Quote, Tag
 
 def index(request):
-    quotes = Quote.objects.all().select_related("author").all()
-    if not quotes:
-        return HttpResponse("No quotes yet")
+    quotes = Quote.objects.select_related("author").all()
+
+    paginator = Paginator(quotes, 5)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
 
     lines = []
 
-    for q in quotes:
-        line = f"{q.text} - {q.author.fullname}"
-        lines.append(line)
+    for q in page_obj:
+        lines.append(f"{q.text} - {q.author.fullname}")
 
-    result = "\n\n".join(lines)
-    return HttpResponse(result)
+    if page_obj.has_previous():
+        lines.append(f'<a href="?page={page_obj.previous_page_number()}">Previous</a>')
+
+    if page_obj.has_next():
+        lines.append(f'<a href="?page={page_obj.next_page_number()}">Next</a>')
+
+    return HttpResponse("<br>".join(lines))
 
 def author_detail(request, author_id):
     author = get_object_or_404(Author, id=author_id)
