@@ -1,6 +1,6 @@
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404
 from django.http import HttpResponse
-from .models import Quote
+from .models import Author, Quote
 
 def index(request):
     quotes = Quote.objects.all().select_related("author").all()
@@ -15,3 +15,21 @@ def index(request):
 
     result = "\n\n".join(lines)
     return HttpResponse(result)
+
+def author_detail(request, author_id):
+    author = get_object_or_404(Author, id=author_id)
+    quotes = Quote.objects.filter(author=author)
+
+    lines = [
+        f"Author: {author.fullname}",
+        f"Born: {author.born_date}, {author.born_location}",
+        "",
+        author.description,
+        "",
+        "Quotes:",
+    ]
+
+    for q in quotes:
+        lines.append(f"- {q.text}")
+
+    return HttpResponse("<br>".join(lines))
