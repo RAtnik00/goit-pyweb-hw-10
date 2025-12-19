@@ -1,6 +1,6 @@
 from django.shortcuts import render, get_object_or_404
 from django.http import HttpResponse
-from .models import Author, Quote
+from .models import Author, Quote, Tag
 
 def index(request):
     quotes = Quote.objects.all().select_related("author").all()
@@ -31,5 +31,18 @@ def author_detail(request, author_id):
 
     for q in quotes:
         lines.append(f"- {q.text}")
+
+    return HttpResponse("<br>".join(lines))
+
+def tag_detail(request, tag_name):
+    tag = get_object_or_404(Tag, name=tag_name)
+    quotes = Quote.objects.filter(tags=tag).select_related("author")
+
+    if not quotes:
+        return HttpResponse(f"No quotes for tag: {tag_name}")
+
+    lines = [f"Tag: {tag.name}", ""]
+    for q in quotes:
+        lines.append(f"{q.text} - {q.author.fullname}")
 
     return HttpResponse("<br>".join(lines))
