@@ -1,5 +1,6 @@
 from django.shortcuts import render, get_object_or_404
 from django.http import HttpResponse
+from django.db.models import Count
 from .models import Author, Quote, Tag
 
 def index(request):
@@ -44,5 +45,21 @@ def tag_detail(request, tag_name):
     lines = [f"Tag: {tag.name}", ""]
     for q in quotes:
         lines.append(f"{q.text} - {q.author.fullname}")
+
+    return HttpResponse("<br>".join(lines))
+
+def top_tags(request):
+    tags = (
+        Tag.objects
+        .annotate(num_quotes=Count("quote"))
+        .order_by("-num_quotes", "name")[:10]
+    )
+
+    if not tags.exists():
+        return HttpResponse("No tags yet")
+
+    lines = []
+    for tag in tags:
+        lines.append(f"{tag.name} ({tag.num_quotes})")
 
     return HttpResponse("<br>".join(lines))
